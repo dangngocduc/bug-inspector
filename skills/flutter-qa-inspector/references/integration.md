@@ -20,7 +20,7 @@ Contract `0.10.0`: Dart `>=3.4.0 <4.0.0`, Flutter `>=3.29.0`. Package tự kéo 
 - `share_plus 12.0.0`: iOS 12+, macOS 10.14+; Android cần Java 17, Kotlin 2.2.0, AGP 8.12.1+, Gradle 8.13+.
 - `share_plus 13.3.1`: Dart 3.10+, Flutter 3.38.1+, iOS 13+, macOS 10.15+; yêu cầu Android như trên. Pub kiểm tra SDK khi resolve, không tự nâng deployment target native của host.
 - `package_info_plus 10.x`: Dart 3.10+, Flutter 3.38.1+, iOS 13+, macOS 10.15+; toolchain cũ hơn resolve 8.3/9.x.
-- Với share sheet mặc định trên iOS, thêm `NSPhotoLibraryAddUsageDescription` vào `ios/Runner/Info.plist` cho action **Save Image**. Package không tự ghi được Info.plist của host. Form đã đặt `sharePositionOrigin` cho popover trên iPad.
+- Share mặc định chỉ đính kèm ZIP, không cần quyền thư viện ảnh. Flow tùy chỉnh gửi ảnh và có action **Save Image** trên iOS mới cần `NSPhotoLibraryAddUsageDescription` trong `ios/Runner/Info.plist` của host. Form đã đặt `sharePositionOrigin` cho popover trên iPad.
 - Linux không share file qua plugin; dùng `share:` riêng nếu cần gửi ZIP. Web tùy browser có thể share file hoặc download.
 
 Nguồn yêu cầu theo version: [12.0.0](https://pub.dev/packages/share_plus/versions/12.0.0), [13.3.1](https://pub.dev/packages/share_plus/versions/13.3.1). Với version khác trong range, đọc README/native config đúng bản resolve thay vì áp dụng mức tối thiểu của bản khác.
@@ -41,7 +41,7 @@ Lệnh IPA là ví dụ artifact QA khi project có target iOS. Dùng đúng fla
 
 ## Tích hợp nhanh (mặc định)
 
-Dùng cách này khi host chỉ cần form báo lỗi có sẵn: chụp ảnh, vẽ khung, mô tả, chia sẻ PNG + ZIP. Không tạo file wrapper/form riêng trong host.
+Dùng cách này khi host chỉ cần form báo lỗi có sẵn: chụp ảnh, vẽ khung, mô tả, chia sẻ một ZIP chứa PNG và dữ liệu report. Không tạo file wrapper/form riêng trong host.
 
 ```dart
 import 'package:flutter/material.dart';
@@ -73,7 +73,7 @@ class App extends StatelessWidget {
 - `FlutterQaInspector.install({stateRecorder, networkRecorder})`: thiếu define thì không làm gì. Có define thì đặt `Bloc.observer = MultiBlocObserver([observer cũ, BugInspectorBlocObserver])` và tạo `BugNetworkRecorder` một lần; gọi lại không cài thêm. `FlutterQaInspector.recorder`/`.networkRecorder` là các recorder đó. Gọi sau khi BLoC/Cubit đã tạo thì timeline thiếu các record trước đó.
 - `FlutterQaInspector.wrap(child:, enabled:, stateRecorder:, networkRecorder:, strings:, captureScreenshot:, share:)`: thiếu define thì trả nguyên `child`. Có define thì dựng `BugInspector` với các recorder của `install` (hoặc `stateRecorder`/`networkRecorder` truyền vào), mỗi selection chụp ảnh rồi `BugReportPage.open` trên root navigator; launcher ẩn tới khi form đóng. `FlutterQaInspector.builder` là `wrap` với mặc định.
 - `strings`: `BugReportStringsBuilder` trả `BugReportStrings` cho cả thanh công cụ (`selectionHint`, `pageButtonLabel`), form và trang vẽ. Mặc định `BugReportStrings.of(context)`: `vi` khi locale tiếng Việt, còn lại `en`. Host có l10n riêng thì map từ hệ đó, ví dụ `strings: (context) => BugReportStrings.en.copyWith(title: S.of(context).bugReportTitle)`; không thêm chuỗi viết cứng vào widget của host.
-- `share`: `BugReportShare` (`Future<ShareResult> Function(ShareParams)`), mặc định `SharePlus.instance.share`. Dùng để upload/tạo ticket từ `params.files` (PNG, ZIP) và `params.text`; trả `ShareResultStatus.dismissed` để giữ form, trạng thái khác để đóng; lỗi ném ra hiện dialog. Package export lại `ShareParams`, `ShareResult`, `ShareResultStatus`, `XFile`.
+- `share`: `BugReportShare` (`Future<ShareResult> Function(ShareParams)`), mặc định `SharePlus.instance.share`. Dùng để upload/tạo ticket từ `params.files!.single` (một ZIP, MIME `application/zip`, ảnh tùy chọn nằm ở `screenshot.png` bên trong) và `params.text`; trả `ShareResultStatus.dismissed` để giữ form, trạng thái khác để đóng; lỗi ném ra hiện dialog. Package export lại `ShareParams`, `ShareResult`, `ShareResultStatus`, `XFile`. Callback cũ đọc PNG tại `params.files[0]` phải chuyển sang đọc ZIP và extract ảnh nếu cần; không còn attachment PNG riêng. Android dùng một attachment để tránh app share/download chỉ nhận file đầu hoặc không hỗ trợ trộn PNG + ZIP. App đích vẫn cần hỗ trợ ZIP.
 - Route: `BugInspectablePage.route(settings:, child:, sourceFile:)` trong `onGenerateRoute` biến mỗi route có tên thành page chọn được, xem [widget-page.md](widget-page.md).
 - `BugReportPage.routeName` là `/qa-bug-report`. Nếu host log/analytics route hoặc có route guard theo tên, loại trừ route này.
 

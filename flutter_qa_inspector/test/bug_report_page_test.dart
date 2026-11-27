@@ -110,7 +110,7 @@ void main() {
     expect(find.text('Open report'), findsOneWidget);
   });
 
-  testWidgets('sending zips the report and shares the image, zip and text',
+  testWidgets('sending shares one ZIP with the screenshot, report and text',
       (tester) async {
     final shared = <ShareParams>[];
     await _openReport(tester, (params) async {
@@ -130,14 +130,12 @@ void main() {
     // iPad anchors the share sheet to the send button.
     expect(params.sharePositionOrigin, isNotNull);
     const name = 'bug_counter.increment_20261112_000000';
-    expect(params.fileNameOverrides, ['$name.png', '$name.zip']);
-    final png = await params.files![0].readAsBytes();
-
-    final zip = ZipDecoder().decodeBytes(await params.files![1].readAsBytes());
+    expect(params.fileNameOverrides, ['$name.zip']);
+    final file = params.files!.single;
+    expect(file.mimeType, 'application/zip');
+    final zip = ZipDecoder().decodeBytes(await file.readAsBytes());
     String text(String name) => utf8.decode(zip.findFile(name)!.readBytes()!);
-    // The same image as the one shared, with the outlines drawn on it, see
-    // 'the shared image has the highlight and the rectangles, like the form'.
-    expect(zip.findFile('screenshot.png')!.readBytes(), png);
+    final png = zip.findFile('screenshot.png')!.readBytes()!;
     expect(png.sublist(0, 8), _onePixelPng.sublist(0, 8), reason: 'a PNG');
     expect(text('description.txt'), 'Nút Tăng không đổi số');
     final json = jsonDecode(text('inspector.json')) as Map<String, Object?>;
@@ -151,7 +149,7 @@ void main() {
   });
 
   testWidgets(
-      'the shared image has the highlight and the rectangles, like the form',
+      'the screenshot inside the shared ZIP has the highlight and rectangles',
       skip: _needsQaBuild, (tester) async {
     final screenshot =
         (await tester.runAsync(() => _whiteScreenshot(400, 300)))!;
@@ -181,10 +179,8 @@ void main() {
     expect(shared, hasLength(1));
 
     final files = shared.single.files!;
-    final png = await files[0].readAsBytes();
-    final zip = ZipDecoder().decodeBytes(await files[1].readAsBytes());
-    // The zip holds the same image.
-    expect(zip.findFile('screenshot.png')!.readBytes(), png);
+    final zip = ZipDecoder().decodeBytes(await files.single.readAsBytes());
+    final png = zip.findFile('screenshot.png')!.readBytes()!;
     final json = jsonDecode(
       utf8.decode(zip.findFile('inspector.json')!.readBytes()!),
     ) as Map<String, Object?>;

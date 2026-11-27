@@ -2,7 +2,7 @@
 
 A Flutter inspector for QA builds. Testers can select a widget or a whole screen and attach its metadata, explicit widget parameters, BLoC/Cubit state snapshots, a recent activity timeline, the API calls of a Dio client (request and response), and an annotated screenshot to a bug report.
 
-The package includes `BugReportPage`: draw rectangles on a screenshot, describe the issue, then share the image and a ZIP through the platform share sheet. It does not automatically read fields from a widget's `State` or discover its BLoC dependencies; expose the data you need through the markers and scopes below.
+The package includes `BugReportPage`: draw rectangles on a screenshot, describe the issue, then share a single ZIP containing the image and report data through the platform share sheet. It does not automatically read fields from a widget's `State` or discover its BLoC dependencies; expose the data you need through the markers and scopes below.
 
 This README describes version `0.10.0` and the current public API.
 
@@ -39,7 +39,7 @@ Check the `share_plus` version resolved in your lockfile against the host's nati
 
 Dependency resolution checks SDK constraints but does not update native deployment targets. For other versions in the allowed range, check that version's requirements. See the upstream documentation for [share_plus 12.0.0](https://pub.dev/packages/share_plus/versions/12.0.0) and [13.3.1](https://pub.dev/packages/share_plus/versions/13.3.1).
 
-- On iOS, add `NSPhotoLibraryAddUsageDescription` to `ios/Runner/Info.plist` when using the default share sheet so testers can choose **Save Image**. The package cannot add this key to the host app. The report already supplies the send button's position for the iPad share popover.
+- The default share attaches a ZIP only, so it does not require photo-library permission. A custom flow that shares images and offers **Save Image** on iOS needs `NSPhotoLibraryAddUsageDescription` in the host's `ios/Runner/Info.plist`. The report already supplies the send button's position for the iPad share popover.
 - Linux does not support file sharing through `share_plus`; provide a custom `share:` callback to send the ZIP. On the web, file sharing depends on the browser and may fall back to a download.
 
 ## Bug reporting workflow
@@ -48,7 +48,7 @@ Dependency resolution checks SDK constraints but does not update native deployme
 2. `BugInspectable` widgets receive pink borders and `BugInspectablePage` screens receive blue borders. The app content stops receiving pointer input, including taps, scrolling, and hover events.
 3. The toolbar ends with the build info: the app version (`version (buildNumber)`) and the branch given by `--dart-define=FLUTTER_QA_INSPECTOR_BRANCH`, so testers can tell which build they are reporting on (see [Build info](#build-info)). Tap a highlighted widget, or use **Select screen** on the floating toolbar to select the current screen. The inspector measures bounds, captures declared widget parameters and BLoC/Cubit snapshots, and reads the recent timeline and the recorded API calls. A tap outside all widget markers keeps selection mode active by default. When API calls are recorded, the toolbar also has **Inspect network** below **Select screen**, with the number of calls and failed calls; it leaves selection mode and opens the API call history (see [API calls (Dio)](#api-calls-dio)).
 4. The inspector disables selection mode by default, then calls `onWidgetSelected(widgetContext, selection)`. Use the toolbar's close button to cancel selection instead.
-5. With the quick setup, the callback captures the app and opens `BugReportPage`. Annotate the image, enter a description, and tap **Send** to share the PNG and ZIP.
+5. With the quick setup, the callback captures the app and opens `BugReportPage`. Annotate the image, enter a description, and tap **Send** to share the ZIP containing the annotated PNG and report data.
 
 The snapshot records the moment of selection. The screenshot may be captured in a later frame; neither is a recording of the entire reproduction flow.
 
@@ -148,7 +148,7 @@ return FlutterQaInspector.wrap(
 
 ### Custom delivery
 
-By default, **Send** calls `SharePlus.instance.share`. Supply `share:` to upload the report or create a ticket. The callback receives `ShareParams` with the PNG (when available), ZIP, and the trimmed description as `text`, and returns a `ShareResult`.
+By default, **Send** calls `SharePlus.instance.share`. Supply `share:` to upload the report or create a ticket. The callback receives `ShareParams` with exactly one ZIP attachment (`application/zip`) and the trimmed description as `text`, and returns a `ShareResult`. The screenshot, when available, is `screenshot.png` inside the ZIP. Custom callbacks that previously read a separate PNG from `params.files[0]` must now read the ZIP from `params.files!.single` and extract the screenshot if needed.
 
 `ShareResultStatus.dismissed` keeps the form open for another attempt; other statuses close it. Throwing an error displays a dialog. The package re-exports `ShareParams`, `ShareResult`, `ShareResultStatus`, and `XFile`, so the callback can use them through the public entrypoint. The package does not provide an upload service or issue tracker integration.
 
@@ -164,7 +164,7 @@ Back closes the editor before the form. Leaving a form with a description or ann
 | `description.txt` | The tester's description, preserved as entered. May be empty. |
 | `inspector.json` | `{"inspector": selection.toJson(), "screenshot": {...screenshot.toJson(), "annotations": [...]}}`. The `screenshot` object is present only when an image is available; it contains metadata, not PNG bytes. |
 
-`BugReportBundle.nameFor(selection.id, selection.capturedAtUtc)` generates a name such as `bug_counter.increment_20261112_093005`, using a sanitized ID and the UTC selection time. The share sheet receives `<name>.png` when available and `<name>.zip`. **Copy JSON** copies `{"description": ..., ...inspector.json}`; this additional description field is not written to `inspector.json` in the ZIP.
+`BugReportBundle.nameFor(selection.id, selection.capturedAtUtc)` generates a name such as `bug_counter.increment_20261112_093005`, using a sanitized ID and the UTC selection time. The share sheet receives only `<name>.zip`. Keeping the screenshot inside the ZIP avoids losing report data when an Android share or download target accepts only the first attachment or cannot handle mixed file types. The target must support ZIP files. **Copy JSON** copies `{"description": ..., ...inspector.json}`; this additional description field is not written to `inspector.json` in the ZIP.
 
 A custom callback can reuse the form with `BugReportPage.open(widgetContext, selection:, screenshot:, strings:, share:)`. Capture the screenshot before opening the form. The form lists the recorded API calls in a **Network** section, newest first; tapping a call opens its page. **Request**: the scheme and host, then the method and path with each query parameter name and value in its own color (redacted values greyed out). **Request headers**: one row per header, name and value, with a button that copies the value (a redacted value has none). **Request body**, when there is one. Then **Response**: status code and message, duration, and start time; the error, when there is one; the response headers, in the same format; and the response body. A whole JSON object or list body (request or response) shows right in the call page as a collapsible tree: tap an object or list to open or close it, or use **Expand all** / **Collapse all** in the section header (the root stays open); keys, strings, numbers, booleans, and `null` have their own colors, and each object or list shows its item count. The tree first opens one level at a time while it stays within 100 rows: a small body shows whole, a long list shows its items closed. Rows are built as they scroll in. A body cut by `maxBodyLength`, and any other body, is selectable text. The **Payload** preview leaves `network` out because it has its own section; `inspector.json` and **Copy JSON** include it.
 

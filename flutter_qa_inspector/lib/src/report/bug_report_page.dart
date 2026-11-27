@@ -10,7 +10,7 @@ part of '../../flutter_qa_inspector.dart';
 /// opens its request and response.
 /// Sending zips the screenshot (with the selected widget outlined and the
 /// rectangles drawn on it), the description and the inspector JSON, then
-/// shares the screenshot, the ZIP and the description, see [BugReportBundle].
+/// shares one ZIP attachment and the description, see [BugReportBundle].
 ///
 /// The page has its own [Navigator]: the form is its first page and the
 /// editor opens above it, so the app's navigator only sees one route for the

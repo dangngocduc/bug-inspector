@@ -1,6 +1,6 @@
 # Screenshot và annotation
 
-Đọc khi user cần ảnh đính kèm hoặc flow đánh dấu vùng lỗi trong **form riêng** của host. `FlutterQaInspector.wrap` chụp ảnh trước khi mở `BugReportPage`; form có preview, trang editor full-screen, export PNG và ZIP ([integration.md](integration.md)). `BugReportPage.open` dùng trực tiếp nhận `screenshot:` đã chụp, không tự chụp. Khi host dùng facade, không tự dựng lại các bước dưới đây. Chỉ thêm marker thì không cần xây report/editor UI.
+Đọc khi user cần ảnh đính kèm hoặc flow đánh dấu vùng lỗi trong **form riêng** của host. `FlutterQaInspector.wrap` chụp ảnh trước khi mở `BugReportPage`; form có preview, trang editor full-screen và share một ZIP chứa PNG đã annotation ([integration.md](integration.md)). `BugReportPage.open` dùng trực tiếp nhận `screenshot:` đã chụp, không tự chụp. Khi host dùng facade, không tự dựng lại các bước dưới đây. Chỉ thêm marker thì không cần xây report/editor UI.
 
 ## Chụp trước khi mở form
 
@@ -104,4 +104,4 @@ Map<String, Object?> reportPayload({
 
 Truyền cùng `highlight`, `color`, `strokeWidth`, `highlightColor` ở editor và `toAnnotatedPng` nếu đã custom; nếu không ảnh export có thể khác preview. Không có annotations, highlight và status bar thì export trả PNG gốc. Build thiếu define cũng trả PNG gốc.
 
-Nếu user cần ZIP/share, dùng public API `BugReportPage` hoặc `BugReportBundle` (`nameFor`, `toZip()`, `toShareParams(sharePositionOrigin:, subject:)`) của package; không copy [BugReportPage](../../../flutter_qa_inspector/lib/src/report/bug_report_page.dart) hay [BugReportBundle](../../../flutter_qa_inspector/lib/src/report/bug_report_bundle.dart) vào app. `archive` và `share_plus` là dependency của package, host không cần khai báo. Form riêng vẫn có thể dựng `BugReportBundle` với cùng `inspectorJson` như snippet trên để giữ đúng [contract ZIP](bug-reports.md).
+Nếu user cần ZIP/share, dùng public API `BugReportPage` hoặc `BugReportBundle` (`nameFor`, `toZip()`, `toShareParams(sharePositionOrigin:, subject:)`) của package; không copy [BugReportPage](../../../flutter_qa_inspector/lib/src/report/bug_report_page.dart) hay [BugReportBundle](../../../flutter_qa_inspector/lib/src/report/bug_report_bundle.dart) vào app. `toShareParams()` đính kèm một ZIP duy nhất; PNG đã annotation nằm trong ZIP, không phải attachment riêng. `archive` và `share_plus` là dependency của package, host không cần khai báo. Form riêng vẫn có thể dựng `BugReportBundle` với cùng `inspectorJson` như snippet trên để giữ đúng [contract ZIP](bug-reports.md).

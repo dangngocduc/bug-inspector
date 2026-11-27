@@ -58,7 +58,9 @@ class BugReportBundle {
   /// The name of the shared ZIP.
   String get zipFileName => '$name.zip';
 
-  /// The name of the shared screenshot.
+  /// A suggested file name when exporting the screenshot separately.
+  ///
+  /// [toShareParams] only attaches the ZIP, which contains the screenshot.
   String get pngFileName => '$name.png';
 
   /// Encodes the ZIP with the screenshot, the description and the JSON.
@@ -81,28 +83,26 @@ class BugReportBundle {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  /// Shares the screenshot, the ZIP and the description.
+  /// Shares one ZIP attachment and the description.
+  ///
+  /// The screenshot is inside the ZIP, rather than a separate attachment:
+  /// some share targets only accept the first file or cannot mix file types.
   ///
   /// [subject] defaults to the English [BugReportStrings.shareSubject]. iPad
   /// shows the share sheet as a popover next to [sharePositionOrigin], in
   /// global logical pixels; other devices ignore it.
   ShareParams toShareParams({Rect? sharePositionOrigin, String? subject}) {
-    final png = screenshotPng;
     final text = description.trim();
     return ShareParams(
       // share_plus rejects an empty text.
       text: text.isEmpty ? null : text,
       subject: subject ?? BugReportStrings.en.shareSubject(name),
       files: [
-        if (png != null) XFile.fromData(png, mimeType: 'image/png'),
         XFile.fromData(toZip(), mimeType: 'application/zip'),
       ],
-      // Outside the web, XFile.fromData drops its name: these name the
-      // temporary files share_plus writes.
-      fileNameOverrides: [
-        if (png != null) pngFileName,
-        zipFileName,
-      ],
+      // Outside the web, XFile.fromData drops its name: this names the
+      // temporary ZIP share_plus writes.
+      fileNameOverrides: [zipFileName],
       sharePositionOrigin: sharePositionOrigin,
     );
   }

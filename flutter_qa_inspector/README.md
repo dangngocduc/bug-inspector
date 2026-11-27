@@ -8,6 +8,8 @@ screen and share a bug report with:
 - Recorded Dio requests and responses, with configurable redaction.
 - An annotated screenshot, a description, and inspector data in a ZIP.
 
+The default share sends one ZIP attachment; the screenshot stays inside the ZIP.
+
 The inspector requires `--dart-define=FLUTTER_QA_INSPECTOR=true`.
 Without this flag, the default inspector integration leaves the app content
 unchanged. State snapshots require explicit markers and scopes; the package

@@ -73,7 +73,7 @@ void main() {
     );
   });
 
-  test('shares the image, the zip and the description', () async {
+  test('shares one ZIP containing the screenshot and report data', () async {
     final bundle = BugReportBundle(
       name: 'bug_x',
       description: '  Lỗi hiển thị \n',
@@ -87,19 +87,24 @@ void main() {
     expect(params.text, 'Lỗi hiển thị');
     expect(params.subject, 'Bug report: bug_x');
     expect(params.sharePositionOrigin, origin);
-    expect(params.fileNameOverrides, ['bug_x.png', 'bug_x.zip']);
-    expect(params.files!.map((file) => file.mimeType), [
-      'image/png',
-      'application/zip',
-    ]);
-    expect(await params.files![0].readAsBytes(), _png);
+    expect(params.fileNameOverrides, ['bug_x.zip']);
+    final file = params.files!.single;
+    expect(file.mimeType, 'application/zip');
+    final entries = _entries(await file.readAsBytes());
     expect(
-      _entries(await params.files![1].readAsBytes()).keys,
-      hasLength(3),
+        entries.keys,
+        unorderedEquals(
+            ['screenshot.png', 'description.txt', 'inspector.json']));
+    expect(entries['screenshot.png']!.readBytes(), _png);
+    expect(utf8.decode(entries['description.txt']!.readBytes()!),
+        bundle.description);
+    expect(
+      jsonDecode(utf8.decode(entries['inspector.json']!.readBytes()!)),
+      bundle.inspectorJson,
     );
   });
 
-  test('a blank description shares only the files', () {
+  test('without a screenshot or description shares one ZIP', () async {
     final params = BugReportBundle(
       name: 'bug_x',
       description: '  ',
@@ -108,6 +113,9 @@ void main() {
 
     expect(params.text, isNull);
     expect(params.fileNameOverrides, ['bug_x.zip']);
+    expect(params.files!.single.mimeType, 'application/zip');
+    expect(_entries(await params.files!.single.readAsBytes()).keys,
+        unorderedEquals(['description.txt', 'inspector.json']));
   });
 
   test('the subject can be localized', () {

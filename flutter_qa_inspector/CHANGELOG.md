@@ -1,3 +1,14 @@
+## Unreleased
+
+- Share bug reports as one ZIP attachment (`application/zip`) instead of a
+  separate PNG followed by a ZIP. This avoids losing the report when Android
+  share/download targets accept only the first attachment or cannot handle
+  mixed file types. The ZIP still contains the annotated screenshot when
+  available, description, and inspector JSON.
+- Custom `share:` callbacks now receive the ZIP at `params.files!.single`;
+  extract `screenshot.png` from it if a separate image is needed. Public API
+  signatures and the ZIP entry format are unchanged.
+
 ## 0.10.0
 
 - Remove `publish_to: none` so the package can be published to pub.dev.
